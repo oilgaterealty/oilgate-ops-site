@@ -1,0 +1,17 @@
+{
+  "name": "Oilgate Realty Operating System",
+  "short_name": "Oilgate Realty",
+  "description": "Architecture-aware clickable prototype for private Oilgate Realty operations.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#f7f9fb",
+  "theme_color": "#0b2942",
+  "icons": [
+    {
+      "src": "/brand/ogr-logo-square.png",
+      "sizes": "500x500",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
