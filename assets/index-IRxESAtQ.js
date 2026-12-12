@@ -237,9 +237,7 @@ end`},C6=function(){return`<`+[...arguments].join(``)+`>`},w6=function(e){return
     "src/app/OperationalDataContext.tsx": 1,
     "src/components/layout/Sidebar.tsx": 1,
     "src/components/realty-brain/RealtyBrain.tsx": 2,
-    "src/lib/adapters/agent-hub/deferred.ts": 1,
     "src/lib/adapters/agent-hub/index.ts": 1,
-    "src/lib/adapters/agent-hub/supabase.ts": 1,
     "src/lib/adapters/roadmap.ts": 1,
     "src/lib/adapters/security.ts": 1
   },
