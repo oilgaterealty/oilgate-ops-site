@@ -4,6 +4,53 @@
  */
 (function () {
   if (typeof window === 'undefined' || window.__OILGATE_TELEMETRY_LOADED__) return;
+  // OG-ID: never record or load analytics on sign-in, account or callback addresses, or on any
+  // address that holds a code or token. Decided before anything is sent or loaded; the page can
+  // also switch telemetry off first with window.__OILGATE_TELEMETRY_OFF__ = true.
+  var AUTH_PATH_RE = /^\/(sso\/|account(\/|$)|ogid-callback(\/|$)|oilgate-admin\/login(\/|$)|login(\/|$)|auth\/)/i;
+  var AUTH_PARAM_RE = /(^|[?&#])(code|state|token|access_token|refresh_token|id_token|provider_token|provider_refresh_token|token_hash|error_description|ogid_[^=&#?]*)=/i;
+  function isAuthAddress() {
+    try {
+      if (window.__OILGATE_TELEMETRY_OFF__) return true;
+      var loc = window.location;
+      return AUTH_PATH_RE.test(loc.pathname || '/') || AUTH_PARAM_RE.test((loc.search || '') + (loc.hash || ''));
+    } catch (_) {
+      return true;
+    }
+  }
+  // Round 3, I: every address that leaves this page (telemetry path, referrer, GA, feedback)
+  // loses its code, state, token and ogid_* fields first.
+  var SECRET_FIELD_RE = /^(code|state|token|access_token|refresh_token|id_token|provider_token|provider_refresh_token|token_hash|token_type|expires_in|expires_at|error|error_code|error_description|ogid_.*)$/i;
+  function cleanFields(part) {
+    if (!part || part.indexOf('=') === -1) return part;
+    // A hash route with its own query (#/page?code=...): clean each side on its own. A "?" inside
+    // a plain field value (#state=/x?y) is not a route and must not split the value.
+    var q = /^#(\/|[^=?]*\?)/.test(part) ? part.indexOf('?') : -1;
+    if (q !== -1) return cleanFields(part.slice(0, q)) + cleanFields(part.slice(q));
+    var lead = part.charAt(0) === '?' || part.charAt(0) === '#' ? part.charAt(0) : '';
+    var params = new URLSearchParams(lead ? part.slice(1) : part);
+    var found = false;
+    var keep = new URLSearchParams();
+    params.forEach(function (v, k) {
+      if (SECRET_FIELD_RE.test(k)) found = true;
+      else keep.append(k, v);
+    });
+    if (!found) return part;
+    var rest = keep.toString();
+    return rest ? lead + rest : '';
+  }
+  function cleanAddress(value) {
+    var text = String(value || '');
+    if (!text) return '';
+    try {
+      var u = new URL(text, location.origin);
+      var absolute = /^[a-z][a-z0-9+.-]*:/i.test(text);
+      return (absolute ? u.origin : '') + u.pathname + cleanFields(u.search) + cleanFields(u.hash);
+    } catch (_) {
+      return text.split(/[?#]/)[0];
+    }
+  }
+  if (isAuthAddress()) return;
   window.__OILGATE_TELEMETRY_LOADED__ = true;
 
   var scriptEl = document.currentScript || document.querySelector('script[src*="oilgate-telemetry.js"]');
@@ -53,13 +100,14 @@
   }
 
   function track(eventType, metadata) {
+    if (isAuthAddress()) return Promise.resolve();
     var pathStr = (location.pathname || '/') + (location.hash || '');
     return postHub('telemetry_events', {
       fleet_slug: FLEET,
       app_surface: SURFACE,
       event_type: String(eventType || 'page_view').slice(0, 64),
-      path: pathStr.slice(0, 500),
-      referrer: (document.referrer || '').slice(0, 500),
+      path: cleanAddress(pathStr).slice(0, 500),
+      referrer: cleanAddress(document.referrer || '').slice(0, 500),
       session_hash: getSessionHash(),
       is_internal: isInternalRoute(pathStr),
       metadata: metadata && typeof metadata === 'object' ? metadata : {},
@@ -172,7 +220,7 @@
       postHub('support_feedback', {
         fleet_slug: FLEET,
         app_surface: SURFACE,
-        page_url: location.href.slice(0, 600),
+        page_url: cleanAddress(location.href).slice(0, 600),
         category: form.category.value || 'bug',
         message: msg.slice(0, 2000),
         contact_email: (form.contact_email.value || '').trim().slice(0, 160) || null,
