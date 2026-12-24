@@ -1,17 +1,31 @@
 {
-  "name": "Oilgate Realty Operating System",
+  "id": "/dashboard",
+  "name": "Oilgate Realty",
   "short_name": "Oilgate Realty",
-  "description": "Architecture-aware clickable prototype for private Oilgate Realty operations.",
+  "description": "Oilgate Realty",
   "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f7f9fb",
+  "background_color": "#0b2942",
   "theme_color": "#0b2942",
   "icons": [
     {
-      "src": "/brand/ogr-logo-square.png",
-      "sizes": "500x500",
+      "src": "/brand/favicons/realty-192.png",
+      "sizes": "192x192",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/favicons/realty-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/favicons/realty-512-maskable.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
